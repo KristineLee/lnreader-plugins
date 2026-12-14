@@ -3,6 +3,7 @@ import { fetchApi, FetchInit } from '@libs/fetch';
 import { load as loadCheerio } from 'cheerio';
 import { NovelStatus } from '@libs/novelStatus';
 import { FilterTypes, Filters } from '@libs/filterInputs';
+import { storage } from '@libs/storage';
 
 type WPSeries = {
   slug: string;
@@ -48,7 +49,15 @@ class Dragonholic implements Plugin.PluginBase {
   name = 'Dragonholic Translations';
   icon = 'src/en/dragonholic/icon.png';
   site = 'https://dragonholictranslations.com';
-  version = '3.1.2';
+  version = '3.2.0';
+
+  pluginSettings = {
+    hideLocked: {
+      value: false,
+      label: 'Hide locked chapters',
+      type: 'Switch',
+    },
+  };
 
   private decodeEntities(text: string): string {
     return text
@@ -286,8 +295,10 @@ class Dragonholic implements Plugin.PluginBase {
       );
       const data = (await chaptersRes.json()) as LuminaChaptersResponse;
       const list = data?.data?.chapters || data?.chapters || [];
+      const hideLocked = storage.get('hideLocked');
       list.forEach(item => {
         if (!item.slug) return;
+        if (item.is_premium && hideLocked) return;
         const order = Number(item.chapter_order);
         const title = this.decodeEntities(
           [item.heading || item.name, item.subtitle]
